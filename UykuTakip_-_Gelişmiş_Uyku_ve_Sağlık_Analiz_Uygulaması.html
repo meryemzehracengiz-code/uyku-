@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UykuTakip - Bilimsel Uyku ve Sağlık Analizi</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inter Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        night: {
+                            950: '#070B14',
+                            900: '#0F172A',
+                            800: '#1E293B',
+                            700: '#334155',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #070B14;
+            color: #F8FAFC;
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Custom scrollbar for dark mode */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0F172A;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 3px;
+        }
+        /* Time & Date input icon color fix for dark mode */
+        input[type="date"]::-webkit-calendar-picker-indicator,
+        input[type="time"]::-webkit-calendar-picker-indicator {
+            filter: invert(0.8);
+            cursor: pointer;
+        }
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-indigo-500 selection:text-white">
+
+    <!-- Üst Bilgi Çubuğu (Header) -->
+    <header class="sticky top-0 z-30 bg-night-950/80 backdrop-blur-md border-b border-slate-800/80">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-teal-400 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                    <i data-lucide="moon" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold tracking-tight text-white">UykuTakip</h1>
+                    <p class="text-[11px] text-slate-400 leading-none">Bilimsel Uyku & Sağlık Günlüğü</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-slate-800/80 text-teal-300 border border-slate-700/50">
+                    <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                    CDC / NIH / NSF Standartları
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Ana İçerik -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+        <!-- Özet İstatistik Kartları (Dashboard) -->
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div class="bg-night-900 border border-slate-800/80 rounded-2xl p-4 flex flex-col justify-between">
+                <div class="flex items-center justify-between text-slate-400 text-xs font-medium mb-2">
+                    <span>Ortalama Uyku</span>
+                    <i data-lucide="clock" class="w-4 h-4 text-indigo-400"></i>
+                </div>
+                <div class="text-xl sm:text-2xl font-bold text-white" id="stat-avg">-- sa -- dk</div>
+                <div class="text-[11px] text-slate-400 mt-1">İdeal: 7 - 9 saat</div>
+            </div>
+
+            <div class="bg-night-900 border border-slate-800/80 rounded-2xl p-4 flex flex-col justify-between">
+                <div class="flex items-center justify-between text-slate-400 text-xs font-medium mb-2">
+                    <span>Kayıtlı Gün</span>
+                    <i data-lucide="calendar-check" class="w-4 h-4 text-teal-400"></i>
+                </div>
+                <div class="text-xl sm:text-2xl font-bold text-white" id="stat-total-days">0</div>
+                <div class="text-[11px] text-slate-400 mt-1">Toplam takip edilen</div>
+            </div>
+
+            <div class="bg-night-900 border border-slate-800/80 rounded-2xl p-4 flex flex-col justify-between">
+                <div class="flex items-center justify-between text-slate-400 text-xs font-medium mb-2">
+                    <span>İdeal Gün Oranı</span>
+                    <i data-lucide="heart-pulse" class="w-4 h-4 text-emerald-400"></i>
+                </div>
+                <div class="text-xl sm:text-2xl font-bold text-white" id="stat-optimal-rate">%0</div>
+                <div class="text-[11px] text-slate-400 mt-1">7-9 saat arası uyku</div>
+            </div>
+
+            <div class="bg-night-900 border border-slate-800/80 rounded-2xl p-4 flex flex-col justify-between">
+                <div class="flex items-center justify-between text-slate-400 text-xs font-medium mb-2">
+                    <span>Son Kayıt Durumu</span>
+                    <i data-lucide="activity" class="w-4 h-4 text-amber-400"></i>
+                </div>
+                <div class="text-lg sm:text-xl font-bold text-white truncate" id="stat-last-status">Veri Yok</div>
+                <div class="text-[11px] text-slate-400 mt-1" id="stat-last-date">Henüz giriş yapılmadı</div>
+            </div>
+        </section>
+
+        <!-- Üst Grid: Uyku Giriş Formu & Son 7 Gün Grafiği -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Uyku Giriş Formu -->
+            <section class="lg:col-span-5 bg-night-900 border border-slate-800/80 rounded-2xl p-5 sm:p-6 shadow-xl">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-base font-semibold text-white flex items-center gap-2">
+                        <i data-lucide="plus-circle" class="w-5 h-5 text-indigo-400"></i>
+                        Uyku Kaydı Ekle
+                    </h2>
+                    <span id="live-duration-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+                        7 sa 45 dk
+                    </span>
+                </div>
+
+                <form id="sleep-form" class="space-y-4">
+                    <div>
+                        <label for="sleep-date" class="block text-xs font-medium text-slate-300 mb-1.5">Tarih (Uyanılan Gün)</label>
+                        <input type="date" id="sleep-date" required
+                            class="w-full bg-night-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/60 focus:border-indigo-500 transition">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label for="sleep-start" class="block text-xs font-medium text-slate-300 mb-1.5">Uyuma Saati</label>
+                            <input type="time" id="sleep-start" value="23:30" required
+                                class="w-full bg-night-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/60 focus:border-indigo-500 transition">
+                        </div>
+                        <div>
+                            <label for="sleep-end" class="block text-xs font-medium text-slate-300 mb-1.5">Uyanma Saati</label>
+                            <input type="time" id="sleep-end" value="07:15" required
+                                class="w-full bg-night-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/60 focus:border-indigo-500 transition">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="sleep-note" class="block text-xs font-medium text-slate-300 mb-1.5">Günlük Not (İsteğe bağlı)</label>
+                        <input type="text" id="sleep-note" placeholder="Örn: Kafein aldım, çok dinç uyandım..."
+                            class="w-full bg-night-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/60 focus:border-indigo-500 transition">
+                    </div>
+
+                    <button type="submit"
+                        class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-500 hover:from-indigo-500 hover:to-teal-400 text-white font-semibold text-sm shadow-lg shadow-indigo-500/20 active:scale-[0.99] transition flex items-center justify-center gap-2">
+                        <i data-lucide="save" class="w-4 h-4"></i>
+                        Kaydet ve Analiz Et
+                    </button>
+                </form>
+            </section>
+
+            <!-- Son Kayıtlar Trend Grafiği -->
+            <section class="lg:col-span-7 bg-night-900 border border-slate-800/80 rounded-2xl p-5 sm:p-6 flex flex-col justify-between">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <div>
+                        <h2 class="text-base font-semibold text-white flex items-center gap-2">
+                            <i data-lucide="bar-chart-3" class="w-5 h-5 text-teal-400"></i>
+                            <span id="trend-title">Son 7 Günlük Trend</span>
+                        </h2>
+                        <p class="text-xs text-slate-400">Yeşil kesikli çizgi: 7 saat (Önerilen alt sınır)</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <!-- 7 Gün / 30 Gün Seçici -->
+                        <div class="flex items-center bg-night-950 p-0.5 rounded-lg border border-slate-800 text-[11px] font-medium">
+                            <button type="button" id="range-7-btn" onclick="setTrendRange(7)" class="px-2.5 py-1 rounded-md bg-indigo-600 text-white transition">7 Gün</button>
+                            <button type="button" id="range-30-btn" onclick="setTrendRange(30)" class="px-2.5 py-1 rounded-md text-slate-400 hover:text-white transition">30 Gün</button>
+                        </div>
+                        <div class="hidden sm:flex items-center gap-2 text-[11px] text-slate-400">
+                            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500"></span> Az</span>
+                            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span> İdeal</span>
+                            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-violet-500"></span> Fazla</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Basit ve Responsive CSS Bar Chart -->
+                <div class="relative h-48 flex items-end justify-between gap-1 sm:gap-2 pt-6 pb-2 border-b border-slate-800 overflow-x-auto" id="trend-chart">
+                    <!-- 7 saat referans çizgisi (12 saat ölçeğinde %58.3 yükseklik) -->
+                    <div class="absolute left-0 right-0 border-t border-dashed border-emerald-500/50 pointer-events-none" style="bottom: calc(58.3% + 8px);">
+                        <span class="absolute right-0 -top-4 text-[10px] text-emerald-400/80 bg-night-900 px-1">7 sa</span>
+                    </div>
+                    <!-- JS ile doldurulacak -->
+                    <div class="w-full text-center text-slate-500 text-xs self-center">Grafiği görmek için uyku kaydı ekleyin.</div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Bilimsel Sağlık Analizi Paneli -->
+        <section id="analysis-panel" class="bg-night-900 border border-slate-800/80 rounded-2xl p-5 sm:p-6 fade-in hidden">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
+                <div>
+                    <div class="flex items-center gap-2 mb-1">
+                        <span id="analysis-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold"></span>
+                        <span id="analysis-date-label" class="text-xs text-slate-400"></span>
+                    </div>
+                    <h2 class="text-xl font-bold text-white" id="analysis-title">Uyku Analizi</h2>
+                </div>
+                <div class="text-left sm:text-right">
+                    <div class="text-2xl font-bold text-white" id="analysis-duration">-- sa -- dk</div>
+                    <div class="text-xs text-slate-400" id="analysis-times">--:-- → --:--</div>
+                </div>
+            </div>
+
+            <p id="analysis-summary" class="text-sm text-slate-300 mt-4 leading-relaxed"></p>
+
+            <!-- Vücut Sistemlerine Etkileri -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-5" id="analysis-impacts">
+                <!-- JS ile doldurulacak -->
+            </div>
+
+            <!-- Toparlanma & Öneri Kutusu -->
+            <div class="mt-5 bg-night-950/70 border border-slate-800 rounded-xl p-4">
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-teal-400 flex items-center gap-1.5 mb-2">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i>
+                    Bugün İçin Bilimsel Öneriler
+                </h3>
+                <ul id="analysis-tips" class="space-y-1.5 text-sm text-slate-300 list-disc list-inside">
+                    <!-- JS ile doldurulacak -->
+                </ul>
+            </div>
+
+            <div class="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-slate-500">
+                <span class="flex items-center gap-1">
+                    <i data-lucide="info" class="w-3.5 h-3.5"></i>
+                    Bu değerlendirme CDC, NIH ve National Sleep Foundation (NSF) yetişkin uyku rehberleri (7-9 saat) esas alınarak hazırlanmıştır.
+                </span>
+                <button id="delete-entry-btn" class="text-rose-400 hover:text-rose-300 font-medium flex items-center gap-1 self-start sm:self-auto transition">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    Bu Kaydı Sil
+                </button>
+            </div>
+        </section>
+
+        <!-- İnteraktif Aylık Takvim -->
+        <section class="bg-night-900 border border-slate-800/80 rounded-2xl p-5 sm:p-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+                <div>
+                    <h2 class="text-base font-semibold text-white flex items-center gap-2">
+                        <i data-lucide="calendar" class="w-5 h-5 text-indigo-400"></i>
+                        Uyku Takvimi
+                    </h2>
+                    <p class="text-xs text-slate-400 mt-0.5">Detayları ve sağlık etkilerini görmek için herhangi bir güne tıklayın.</p>
+                </div>
+
+                <!-- Ay Gezinme Kontrolleri -->
+                <div class="flex items-center gap-2 self-start sm:self-auto bg-night-950 p-1 rounded-xl border border-slate-800">
+                    <button id="prev-month" class="p-2 rounded-lg hover:bg-slate-800 text-slate-300 transition" aria-label="Önceki Ay">
+                        <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                    </button>
+                    <span id="calendar-month-label" class="text-sm font-semibold text-white min-w-[140px] text-center"></span>
+                    <button id="next-month" class="p-2 rounded-lg hover:bg-slate-800 text-slate-300 transition" aria-label="Sonraki Ay">
+                        <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Haftanın Günleri -->
+            <div class="grid grid-cols-7 gap-1 sm:gap-2 text-center text-xs font-medium text-slate-400 mb-2">
+                <div>Pzt</div>
+                <div>Sal</div>
+                <div>Çar</div>
+                <div>Per</div>
+                <div>Cum</div>
+                <div>Cmt</div>
+                <div>Paz</div>
+            </div>
+
+            <!-- Takvim Günleri Grid -->
+            <div id="calendar-grid" class="grid grid-cols-7 gap-1 sm:gap-2">
+                <!-- JS ile doldurulacak -->
+            </div>
+
+            <!-- Renk Kodları Açıklaması -->
+            <div class="mt-5 pt-4 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-400">
+                <div class="flex flex-wrap items-center gap-4">
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-3 h-3 rounded bg-rose-500/80 border border-rose-400"></span>
+                        Ciddi Eksik (&lt;6 sa)
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-3 h-3 rounded bg-amber-500/80 border border-amber-400"></span>
+                        Hafif Eksik (6 - 7 sa)
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-3 h-3 rounded bg-emerald-500/80 border border-emerald-400"></span>
+                        İdeal (7 - 9 sa)
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-3 h-3 rounded bg-violet-500/80 border border-violet-400"></span>
+                        Fazla Uyku (&gt;9 sa)
+                    </div>
+                </div>
+                <!-- Veri Yönetimi -->
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="exportData()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition flex items-center gap-1.5">
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                        Yedekle
+                    </button>
+                    <button type="button" onclick="loadDemoData()" class="px-2.5 py-1.5 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 transition flex items-center gap-1.5">
+                        <i data-lucide="database" class="w-3.5 h-3.5"></i>
+                        Örnek Veri
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Bildirim (Toast) Kutusu -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300 translate-y-4 opacity-0">
+        <div class="bg-slate-800 border border-slate-700 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2.5 text-sm font-medium">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400" id="toast-icon"></i>
+            <span id="toast-message">Kaydedildi!</span>
+        </div>
+    </div>
+
+    <script>
+        // Sabitler ve Durum Yönetimi
+        const STORAGE_KEY = 'uykutakip_logs_v1';
+        let sleepLogs = {}; // { "YYYY-MM-DD": { date, start, end, durationMins, note } }
+        let currentCalendarDate = new Date();
+        let selectedDateStr = getTodayStr();
+        let currentTrendRange = 7;
+
+        const MONTH_NAMES_TR = [
+        // Trend grafiği aralığını değiştir (7 veya 30 gün)
+        function setTrendRange(days) {
+            currentTrendRange = days;
+            document.getElementById('trend-title').textContent = `Son ${days} Günlük Trend`;
+            const btn7 = document.getElementById('range-7-btn');
+            const btn30 = document.getElementById('range-30-btn');
+            if (days === 7) {
+                btn7.className = 'px-2.5 py-1 rounded-md bg-indigo-600 text-white transition';
+                btn30.className = 'px-2.5 py-1 rounded-md text-slate-400 hover:text-white transition';
+            } else {
+                btn30.className = 'px-2.5 py-1 rounded-md bg-indigo-600 text-white transition';
+                btn7.className = 'px-2.5 py-1 rounded-md text-slate-400 hover:text-white transition';
+            }
+            renderTrendChart();
+        }
+
+        // Son 7 veya 30 Kayıt Trend Grafiğini Çiz
+        function renderTrendChart() {
+            const container = document.getElementById('trend-chart');
+            const entries = Object.values(sleepLogs)
+                .sort((a, b) => a.date.localeCompare(b.date))
+                .slice(-currentTrendRange);
+
+            // Referans çizgisini koru
+            const refLine = `
+                <div class="absolute left-0 right-0 border-t border-dashed border-emerald-500/40 pointer-events-none" style="bottom: calc(58.3% + 24px);">
+                    <span class="absolute right-0 -top-4 text-[10px] text-emerald-400/80 bg-night-900 px-1 rounded">7 sa</span>
+                </div>`;
+
+            if (entries.length === 0) {
+                container.innerHTML = refLine + `<div class="w-full text-center text-slate-500 text-xs self-center pb-8">Grafiği görmek için uyku kaydı ekleyin veya "Örnek Veri" yükleyin.</div>`;
+                return;
+            }
+
+            const maxScaleHours = 12;
+            const isCompact = currentTrendRange === 30;
+            const barsHtml = entries.map(entry => {
+                const hours = entry.durationMins / 60;
+                const heightPct = Math.min(100, Math.max(10, (hours / maxScaleHours) * 100));
+                const analysis = getScientificAnalysis(entry.durationMins);
+                const shortDate = isCompact ? entry.date.slice(8, 10) : (entry.date.slice(8, 10) + '/' + entry.date.slice(5, 7));
+
+                return `
+                    <div class="flex-1 ${isCompact ? 'min-w-[10px]' : ''} flex flex-col items-center justify-end h-full group cursor-pointer" onclick="selectDate('${entry.date}')" title="${formatDateTR(entry.date)}: ${formatDuration(entry.durationMins)}">
+                        ${isCompact ? '' : `<div class="text-[10px] font-semibold text-slate-300 mb-1 opacity-80 group-hover:opacity-100 transition">${hours.toFixed(1)}s</div>`}
+                        <div class="w-full ${isCompact ? 'max-w-[14px]' : 'max-w-[36px]'} rounded-t-md ${analysis.barColor} opacity-85 group-hover:opacity-100 transition-all duration-300" style="height: ${heightPct}%;"></div>
+                        <div class="${isCompact ? 'text-[8px]' : 'text-[10px]'} text-slate-400 mt-1.5">${shortDate}</div>
+                    </div>
+                `;
+            }).join('');
+
+            container.innerHTML = refLine + barsHtml;
+        }
+
+        // Verileri JSON olarak dışa aktar
+        function exportData() {
+            const dataStr = JSON.stringify(sleepLogs, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `uykutakip-yedek-${getTodayStr()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Uyku verileriniz indirildi.');
+        }
+
+        // Örnek veri yükle
+        function loadDemoData() {
+            const samples = [
+                { offset: 0, start: '23:30', end: '07:15', note: 'Dinç uyandım' },
+                { offset: 1, start: '01:45', end: '07:00', note: 'Geç yattım, yorgunluk var' },
+                { offset: 2, start: '23:00', end: '08:00', note: 'Harika uyku' },
+                { offset: 3, start: '00:30', end: '07:00', note: 'Hafif eksik uyku' },
+                { offset: 4, start: '22:45', end: '08:30', note: 'Hafta sonu uzun uyku' },
+                { offset: 5, start: '23:45', end: '07:20', note: 'Normal tempo' },
+                { offset: 6, start: '02:00', end: '07:10', note: 'Ekran başında geç kaldım' }
+            ];
+            const now = new Date();
+            samples.forEach(s => {
+                const d = new Date(now);
+                d.setDate(now.getDate() - s.offset);
+                const y = d.getFullYear();
+                const m = String(d.getMonth() + 1).padStart(2, '0');
+                const day = String(d.getDate()).padStart(2, '0');
+                const dateStr = `${y}-${m}-${day}`;
+                sleepLogs[dateStr] = {
+                    date: dateStr,
+                    start: s.start,
+                    end: s.end,
+                    durationMins: calculateDurationMins(s.start, s.end),
+                    note: s.note
+                };
+            });
+            saveLogs();
+            selectedDateStr = getTodayStr();
+            refreshUI();
+            showToast('7 günlük örnek uyku verisi yüklendi!');
+        }
+
+        // Tarih metnini Türkçe okunabilir formata çevir (Örn: 19 Aralık 2026)
+        function formatDateTR(dateStr) {
+            const [y, m, d] = dateStr.split('-').map(Number);
+            return `${d} ${MONTH_NAMES_TR[m - 1]} ${y}`;
+        }
+
+        // İki saat arasındaki süreyi dakika olarak hesapla (gece yarısı geçişini destekler)
+        function calculateDurationMins(startStr, endStr) {
+            const [sh, sm] = startStr.split(':').map(Number);
+            const [eh, em] = endStr.split(':').map(Number);
+            let startTotal = sh * 60 + sm;
+            let endTotal = eh * 60 + em;
+            if (endTotal <= startTotal) {
+                endTotal += 24 * 60; // Ertesi güne geçilmiş
+            }
+            return endTotal - startTotal;
+        }
+
+        // Dakikayı "X sa Y dk" formatına çevir
+        function formatDuration(mins) {
+            const h = Math.floor(mins / 60);
+            const m = mins % 60;
+            return `${h} sa ${m} dk`;
+        }
+
+        // Bilimsel Sağlık Analizi Motoru (CDC / NIH / NSF rehberleri esaslı)
+        function getScientificAnalysis(mins) {
+            const hours = mins / 60;
+
+            if (hours < 6) {
+                return {
+                    category: 'severe_low',
+                    label: 'Ciddi Uyku Eksikliği',
+                    colorClass: 'bg-rose-500/20 text-rose-300 border border-rose-500/40',
+                    barColor: 'bg-rose-500',
+                    calClass: 'bg-rose-500/25 border-rose-500/60 text-rose-100 hover:bg-rose-500/35',
+                    summary: '6 saatin altındaki uyku, vücudun hücresel onarım, hafıza pekiştirme ve hormon dengeleme süreçlerini ciddi şekilde kesintiye uğratır. Uzun vadede kronik uyku borcu ve sağlık riskleri oluşturur.',
+                    impacts: [
+                        { title: 'Bilişsel & Odaklanma', icon: 'brain', text: 'Dikkat süresi, karar verme hızı ve reaksiyon zamanı belirgin şekilde düşer. Mikro uyku riski artar.' },
+                        { title: 'Ruh Hali & Stres', icon: 'frown', text: 'Amigdala aşırı aktifleşir; sinirlilik, kaygı ve stres hormonu (kortizol) yükselir.' },
+                        { title: 'Metabolizma & İştah', icon: 'flame', text: 'Açlık hormonu (ghrelin) artar, tokluk hormonu (leptin) düşer; şeker ve karbonhidrat isteği tetiklenir.' },
+                        { title: 'Kalp & Damar Sağlığı', icon: 'heart', text: 'Kan basıncı ve kalp atış hızı yüksek kalabilir. Düzenli 6 saat altı uyku kardiyovasküler yükü artırır.' },
+                        { title: 'Bağışıklık Sistemi', icon: 'shield-alert', text: 'Sitokin üretimi azalır, vücudun viral enfeksiyonlara karşı savunması zayıflar.' }
+                    ],
+                    tips: [
+                        'Gün içinde 20 dakikalık kısa bir "güç uykusu" (power nap) yapın.',
+                        'Öğleden sonra 14:00’ten sonra kafein tüketimini sınırlayın.',
+                        'Bu akşam normalden 45-60 dakika daha erken yatağa girmeye çalışın.'
+                    ]
+                };
+            } else if (hours < 7) {
+                return {
+                    category: 'slight_low',
+                    label: 'Hafif Uyku Eksikliği',
+                    colorClass: 'bg-amber-500/20 text-amber-300 border border-amber-500/40',
+                    barColor: 'bg-amber-500',
+                    calClass: 'bg-amber-500/25 border-amber-500/60 text-amber-100 hover:bg-amber-500/35',
+                    summary: '6 ile 7 saat arası uyku yetişkinler için önerilen 7-9 saat sınırının biraz altındadır. Günlük işlevleri sürdürmek mümkün olsa da birikimli yorgunluk ve odak kaybı görülebilir.',
+                    impacts: [
+                        { title: 'Bilişsel & Odaklanma', icon: 'brain', text: 'Hafıza konsolidasyonu ve karmaşık problem çözme performansı kısmen yavaşlayabilir.' },
+                        { title: 'Ruh Hali & Stres', icon: 'meh', text: 'Gün sonuna doğru sabırsızlık, zihinsel yorgunluk ve hafif stres artışı oluşabilir.' },
+                        { title: 'Metabolizma & İştah', icon: 'flame', text: 'İnsülin duyarlılığında hafif azalma ve gün içi enerji düşüşleri yaşanabilir.' },
+                        { title: 'Kalp & Damar Sağlığı', icon: 'heart', text: 'Hafta boyunca tekrarlandığında tansiyon ve yorgunluk dengesini olumsuz etkileyebilir.' },
+                        { title: 'Bağışıklık Sistemi', icon: 'shield', text: 'İyileşme ve hücre yenilenme hızı ideal uyku süresine göre biraz daha yavaştır.' }
+                    ],
+                    tips: [
+                        'Sabahları 10-15 dakika doğal gün ışığı alarak sirkadiyen ritminizi destekleyin.',
+                        'Akşam ekran parlaklığını azaltın ve yatmadan 30 dk önce mavi ışıktan uzaklaşın.',
+                        'Yarın sabaha kadar ekstra 30-45 dakika uyuyarak açığı kapatabilirsiniz.'
+                    ]
+                };
+            } else if (hours <= 9) {
+                return {
+                    category: 'optimal',
+                    label: 'İdeal Uyku Süresi',
+                    colorClass: 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40',
+                    barColor: 'bg-emerald-500',
+                    calClass: 'bg-emerald-500/25 border-emerald-500/60 text-emerald-100 hover:bg-emerald-500/35',
+                    summary: 'Harika! 7-9 saat arası uyku, Ulusal Uyku Vakfı (NSF) ve CDC tarafından yetişkinler için önerilen altın standarttır. Vücudunuz ve beyniniz tam onarım döngüsünü tamamladı.',
+                    impacts: [
+                        { title: 'Bilişsel & Odaklanma', icon: 'brain', text: 'Öğrenme, hafıza pekiştirme, yaratıcılık ve odaklanma en yüksek seviyededir.' },
+                        { title: 'Ruh Hali & Stres', icon: 'smile', text: 'Duygusal denge korunur, kortizol seviyeleri dengelenir ve motivasyon artar.' },
+                        { title: 'Metabolizma & İştah', icon: 'flame', text: 'Açlık-tokluk hormonları dengededir; kan şekeri kontrolü ve enerji kullanımı verimlidir.' },
+                        { title: 'Kalp & Damar Sağlığı', icon: 'heart', text: 'Gece boyunca kan basıncı ve kalp hızı sağlıklı şekilde düşerek kalp dinlenir.' },
+                        { title: 'Bağışıklık Sistemi', icon: 'shield-check', text: 'Hücresel onarım, doku yenilenmesi ve antikor üretimi maksimum verimle çalışır.' }
+                    ],
+                    tips: [
+                        'Bu sağlıklı uyku ritmini korumak için hafta sonları da benzer saatlerde uyanmaya çalışın.',
+                        'Gün içi su tüketimini dengede tutun ve düzenli hafif egzersizle kalitenizi pekiştirin.'
+                    ]
+                };
+            } else {
+                return {
+                    category: 'oversleep',
+                    label: 'Fazla Uyku',
+                    colorClass: 'bg-violet-500/20 text-violet-300 border border-violet-500/40',
+                    barColor: 'bg-violet-500',
+                    calClass: 'bg-violet-500/25 border-violet-500/60 text-violet-100 hover:bg-violet-500/35',
+                    summary: '9 saatin üzerindeki uyku bazen önceki günlerin uyku borcunu kapatmak veya bir hastalıktan toparlanmak için normaldir. Ancak sürekli olması biyolojik saatin kaymasına ve gün içi uyuşukluğa yol açabilir.',
+                    impacts: [
+                        { title: 'Bilişsel & Odaklanma', icon: 'brain', text: 'Uyku ataleti (sersemlik hissi), baş ağrısı ve gün içi odaklanma güçlüğü oluşabilir.' },
+                        { title: 'Ruh Hali & Stres', icon: 'meh', text: 'Aşırı uyku bazı durumlarda halsizlik, motivasyon düşüklüğü veya isteksizlikle ilişkilidir.' },
+                        { title: 'Metabolizma & İştah', icon: 'flame', text: 'Fiziksel aktivite süresinin azalması ve metabolik hızın yavaşlaması görülebilir.' },
+                        { title: 'Kalp & Damar Sağlığı', icon: 'heart', text: 'Düzenli olarak 9+ saat uyku, uzun vadede inflamasyon ve kardiyovasküler risklerle bağlantılıdır.' },
+                        { title: 'Bağışıklık & Toparlanma', icon: 'shield', text: 'Eğer vücudunuz bir enfeksiyonla savaşıyorsa veya çok yorgunsanız bu geçici olarak faydalı olabilir.' }
+                    ],
+                    tips: [
+                        'Uyanır uyanmaz bol su için ve gün ışığına çıkarak beyninize uyanma sinyali verin.',
+                        'Sürekli 9 saatten fazla uyuyup hâlâ yorgun hissediyorsanız bir sağlık uzmanına danışın.'
+                    ]
+                };
+            }
+        }
+
+        // localStorage Yükle
+        function loadLogs() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    sleepLogs = JSON.parse(raw);
+                }
+            } catch (e) {
+                console.error('Veri yüklenemedi:', e);
+                sleepLogs = {};
+            }
+        }
+
+        // localStorage Kaydet
+        function saveLogs() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(sleepLogs));
+            } catch (e) {
+                console.error('Veri kaydedilemedi:', e);
+            }
+        }
+
+        // Toast Bildirimi Göster
+        function showToast(message, isError = false) {
+            const toast = document.getElementById('toast');
+            const msgEl = document.getElementById('toast-message');
+            const iconEl = document.getElementById('toast-icon');
+            msgEl.textContent = message;
+            iconEl.setAttribute('data-lucide', isError ? 'alert-circle' : 'check-circle-2');
+            iconEl.className = `w-4 h-4 ${isError ? 'text-rose-400' : 'text-emerald-400'}`;
+            lucide.createIcons();
+
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.remove('translate-y-4', 'opacity-0');
+            }, 10);
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-4', 'opacity-0');
+                setTimeout(() => toast.classList.add('hidden'), 300);
+            }, 3000);
+        }
+
+        // Canlı Süre Rozetini Güncelle
+        function updateLiveDuration() {
+            const start = document.getElementById('sleep-start').value;
+            const end = document.getElementById('sleep-end').value;
+            const badge = document.getElementById('live-duration-badge');
+            if (!start || !end) return;
+            const mins = calculateDurationMins(start, end);
+            const analysis = getScientificAnalysis(mins);
+            badge.textContent = formatDuration(mins);
+            badge.className = `text-xs font-semibold px-2.5 py-1 rounded-full ${analysis.colorClass}`;
+        }
+
+        // İstatistikleri Güncelle
+        function renderStats() {
+            const entries = Object.values(sleepLogs).sort((a, b) => a.date.localeCompare(b.date));
+            const totalDays = entries.length;
+            document.getElementById('stat-total-days').textContent = totalDays;
+
+            if (totalDays === 0) {
+                document.getElementById('stat-avg').textContent = '-- sa -- dk';
+                document.getElementById('stat-optimal-rate').textContent = '%0';
+                document.getElementById('stat-last-status').textContent = 'Veri Yok';
+                document.getElementById('stat-last-date').textContent = 'Henüz giriş yapılmadı';
+                return;
+            }
+
+            const totalMins = entries.reduce((sum, e) => sum + e.durationMins, 0);
+            const avgMins = Math.round(totalMins / totalDays);
+            document.getElementById('stat-avg').textContent = formatDuration(avgMins);
+
+            const optimalCount = entries.filter(e => e.durationMins >= 420 && e.durationMins <= 540).length;
+            const optimalRate = Math.round((optimalCount / totalDays) * 100);
+            document.getElementById('stat-optimal-rate').textContent = `%${optimalRate}`;
+
+            const lastEntry = entries[entries.length - 1];
+            const lastAnalysis = getScientificAnalysis(lastEntry.durationMins);
+            document.getElementById('stat-last-status').textContent = lastAnalysis.label;
+            document.getElementById('stat-last-date').textContent = `${formatDateTR(lastEntry.date)} (${formatDuration(lastEntry.durationMins)})`;
+        }
+
+        // Son 7 Kayıt Trend Grafiğini Çiz
+        function renderTrendChart() {
+            const container = document.getElementById('trend-chart');
+            const entries = Object.values(sleepLogs)
+                .sort((a, b) => a.date.localeCompare(b.date))
+                .slice(-7);
+
+            // Referans çizgisini koru
+            const refLine = `
+                <div class="absolute left-0 right-0 border-t border-dashed border-emerald-500/40 pointer-events-none" style="bottom: calc(58.3% + 24px);">
+                    <span class="absolute right-0 -top-4 text-[10px] text-emerald-400/80 bg-night-900 px-1 rounded">7 sa</span>
+                </div>`;
+
+            if (entries.length === 0) {
+                container.innerHTML = refLine + `<div class="w-full text-center text-slate-500 text-xs self-center pb-8">Grafiği görmek için uyku kaydı ekleyin.</div>`;
+                return;
+            }
+
+            const maxScaleHours = 12;
+            const barsHtml = entries.map(entry => {
+                const hours = entry.durationMins / 60;
+                const heightPct = Math.min(100, Math.max(10, (hours / maxScaleHours) * 100));
+                const analysis = getScientificAnalysis(entry.durationMins);
+                const shortDate = entry.date.slice(8, 10) + '/' + entry.date.slice(5, 7);
+
+                return `
+                    <div class="flex-1 flex flex-col items-center justify-end h-full group cursor-pointer" onclick="selectDate('${entry.date}')">
+                        <div class="text-[10px] font-semibold text-slate-300 mb-1 opacity-80 group-hover:opacity-100 transition">${hours.toFixed(1)}s</div>
+                        <div class="w-full max-w-[36px] rounded-t-lg ${analysis.barColor} opacity-85 group-hover:opacity-100 transition-all duration-300" style="height: ${heightPct}%;"></div>
+                        <div class="text-[10px] text-slate-400 mt-1.5">${shortDate}</div>
+                    </div>
+                `;
+            }).join('');
+
+            container.innerHTML = refLine + barsHtml;
+        }
+
+        // Seçili Günün Analiz Panelini Göster
+        function renderAnalysisPanel(dateStr) {
+            const panel = document.getElementById('analysis-panel');
+            const entry = sleepLogs[dateStr];
+
+            if (!entry) {
+                panel.classList.add('hidden');
+                return;
+            }
+
+            const analysis = getScientificAnalysis(entry.durationMins);
+            panel.classList.remove('hidden');
+
+            const badge = document.getElementById('analysis-badge');
+            badge.textContent = analysis.label;
+            badge.className = `px-2.5 py-0.5 rounded-full text-xs font-semibold ${analysis.colorClass}`;
+
+            document.getElementById('analysis-date-label').textContent = formatDateTR(entry.date);
+            document.getElementById('analysis-title').textContent = entry.note ? `"${entry.note}"` : 'Vücudunuzdaki Etkiler & Analiz';
+            document.getElementById('analysis-duration').textContent = formatDuration(entry.durationMins);
+            document.getElementById('analysis-times').textContent = `${entry.start} → ${entry.end}`;
+            document.getElementById('analysis-summary').textContent = analysis.summary;
+
+            const impactsContainer = document.getElementById('analysis-impacts');
+            impactsContainer.innerHTML = analysis.impacts.map(item => `
+                <div class="bg-night-950/60 border border-slate-800/80 rounded-xl p-3.5">
+                    <div class="flex items-center gap-2 text-xs font-semibold text-white mb-1.5">
+                        <i data-lucide="${item.icon}" class="w-4 h-4 text-indigo-400"></i>
+                        ${item.title}
+                    </div>
+                    <p class="text-xs text-slate-400 leading-relaxed">${item.text}</p>
+                </div>
+            `).join('');
+
+            const tipsContainer = document.getElementById('analysis-tips');
+            tipsContainer.innerHTML = analysis.tips.map(tip => `<li>${tip}</li>`).join('');
+
+            lucide.createIcons();
+        }
+
+        // Aylık Takvimi Çiz
+        function renderCalendar() {
+            const year = currentCalendarDate.getFullYear();
+            const month = currentCalendarDate.getMonth();
+
+            document.getElementById('calendar-month-label').textContent = `${MONTH_NAMES_TR[month]} ${year}`;
+
+            const firstDayOfMonth = new Date(year, month, 1);
+            const lastDayOfMonth = new Date(year, month + 1, 0);
+            const daysInMonth = lastDayOfMonth.getDate();
+
+            // Pazartesi = 0, ..., Pazar = 6 olacak şekilde ayarla
+            let startWeekday = firstDayOfMonth.getDay() - 1;
+            if (startWeekday === -1) startWeekday = 6;
+
+            const grid = document.getElementById('calendar-grid');
+            let html = '';
+
+            // Boş hücreler
+            for (let i = 0; i < startWeekday; i++) {
+                html += `<div class="h-14 sm:h-16 rounded-xl bg-night-950/30 border border-transparent"></div>`;
+            }
+
+            const todayStr = getTodayStr();
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const entry = sleepLogs[dateStr];
+                const isSelected = dateStr === selectedDateStr;
+                const isToday = dateStr === todayStr;
+
+                let cellStyle = 'bg-night-950/70 border-slate-800/80 text-slate-300 hover:bg-slate-800/70';
+                let subText = '';
+
+                if (entry) {
+                    const analysis = getScientificAnalysis(entry.durationMins);
+                    cellStyle = analysis.calClass;
+                    const h = Math.floor(entry.durationMins / 60);
+                    const m = entry.durationMins % 60;
+                    subText = `<span class="text-[10px] font-medium opacity-90 mt-0.5">${h}s ${m}d</span>`;
+                }
+
+                const ringStyle = isSelected ? 'ring-2 ring-indigo-400 ring-offset-2 ring-offset-night-900' : '';
+                const todayDot = isToday ? '<span class="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-teal-400"></span>' : '';
+
+                html += `
+                    <button type="button" onclick="selectDate('${dateStr}')"
+                        class="relative h-14 sm:h-16 rounded-xl border p-1.5 flex flex-col items-center justify-center transition cursor-pointer ${cellStyle} ${ringStyle}">
+                        ${todayDot}
+                        <span class="text-xs sm:text-sm font-semibold">${day}</span>
+                        ${subText}
+                    </button>
+                `;
+            }
+
+            grid.innerHTML = html;
+        }
+
+        // Takvimden bir gün seçildiğinde
+        function selectDate(dateStr) {
+            selectedDateStr = dateStr;
+            document.getElementById('sleep-date').value = dateStr;
+
+            const entry = sleepLogs[dateStr];
+            if (entry) {
+                document.getElementById('sleep-start').value = entry.start;
+                document.getElementById('sleep-end').value = entry.end;
+                document.getElementById('sleep-note').value = entry.note || '';
+                updateLiveDuration();
+                renderAnalysisPanel(dateStr);
+            } else {
+                document.getElementById('sleep-note').value = '';
+                renderAnalysisPanel(dateStr); // Gizler
+            }
+
+            renderCalendar();
+        }
+
+        // Tüm arayüzü yenile
+        function refreshUI() {
+            renderStats();
+            renderTrendChart();
+            renderCalendar();
+            renderAnalysisPanel(selectedDateStr);
+            lucide.createIcons();
+        }
+
+        // Başlangıç Ayarları
+        window.addEventListener('DOMContentLoaded', () => {
+            loadLogs();
+
+            // Form varsayılan tarihi bugün
+            const today = getTodayStr();
+            document.getElementById('sleep-date').value = today;
+            updateLiveDuration();
+
+            // Eğer bugünün kaydı varsa yükle
+            if (sleepLogs[today]) {
+                selectDate(today);
+            } else {
+                refreshUI();
+            }
+
+            // Canlı süre hesaplama dinleyicileri
+            document.getElementById('sleep-start').addEventListener('input', updateLiveDuration);
+            document.getElementById('sleep-end').addEventListener('input', updateLiveDuration);
+
+            // Form gönderme
+            document.getElementById('sleep-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const date = document.getElementById('sleep-date').value;
+                const start = document.getElementById('sleep-start').value;
+                const end = document.getElementById('sleep-end').value;
+                const note = document.getElementById('sleep-note').value.trim();
+
+                if (!date || !start || !end) return;
+
+                const durationMins = calculateDurationMins(start, end);
+                sleepLogs[date] = { date, start, end, durationMins, note };
+                saveLogs();
+
+                selectedDateStr = date;
+                // Takvimi kaydedilen aya odakla
+                const [y, m] = date.split('-').map(Number);
+                currentCalendarDate = new Date(y, m - 1, 1);
+
+                refreshUI();
+                showToast(`${formatDateTR(date)} kaydı başarıyla eklendi!`);
+
+                // Mobil cihazlarda analiz paneline yumuşak kaydır
+                document.getElementById('analysis-panel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            });
+
+            // Kayıt Silme
+            document.getElementById('delete-entry-btn').addEventListener('click', () => {
+                if (sleepLogs[selectedDateStr]) {
+                    delete sleepLogs[selectedDateStr];
+                    saveLogs();
+                    document.getElementById('sleep-note').value = '';
+                    refreshUI();
+                    showToast('Uyku kaydı silindi.', true);
+                }
+            });
+
+            // Takvim Ay Değiştirme
+            document.getElementById('prev-month').addEventListener('click', () => {
+                currentCalendarDate.setMonth(currentCalendarDate.getMonth() - 1);
+                renderCalendar();
+            });
+            document.getElementById('next-month').addEventListener('click', () => {
+                currentCalendarDate.setMonth(currentCalendarDate.getMonth() + 1);
+                renderCalendar();
+            });
+        });
+    </script>
+</body>
+</html>
